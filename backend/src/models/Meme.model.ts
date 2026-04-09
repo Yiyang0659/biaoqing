@@ -1,165 +1,108 @@
 import { DataTypes, Model, Optional } from 'sequelize'
 import sequelize from '../config/database'
+import User from './User.model'
 
-// 表情包属性接口
 interface MemeAttributes {
   id: string
-  userId: string
-  title: string
-  description?: string
-  imageUrl: string
-  templateType: string
-  tags?: string[]
-  likes: number
-  downloads: number
-  isPublic: boolean
-  createdAt: Date
-  updatedAt: Date
+  user_id: string
+  original_image_url: string
+  processed_image_url: string
+  final_image_url: string
+  text_content: string
+  text_position: {
+    x: number
+    y: number
+    font_size: number
+    color: string
+  }
+  share_count: number
+  created_at: Date
+  updated_at: Date
 }
 
-// 创建时的可选属性
-interface MemeCreationAttributes extends Optional<MemeAttributes, 'id' | 'description' | 'tags' | 'likes' | 'downloads' | 'isPublic' | 'createdAt' | 'updatedAt'> {}
+interface MemeCreationAttributes extends Optional<MemeAttributes, 'id' | 'share_count' | 'created_at' | 'updated_at'> {}
 
-// 表情包模型类
 class Meme extends Model<MemeAttributes, MemeCreationAttributes> implements MemeAttributes {
   public id!: string
-  public userId!: string
-  public title!: string
-  public description?: string
-  public imageUrl!: string
-  public templateType!: string
-  public tags?: string[]
-  public likes!: number
-  public downloads!: number
-  public isPublic!: boolean
-  public createdAt!: Date
-  public updatedAt!: Date
-
-  // 关联关系
-  public readonly user?: any
+  public user_id!: string
+  public original_image_url!: string
+  public processed_image_url!: string
+  public final_image_url!: string
+  public text_content!: string
+  public text_position!: {
+    x: number
+    y: number
+    font_size: number
+    color: string
+  }
+  public share_count!: number
+  public readonly created_at!: Date
+  public readonly updated_at!: Date
 }
 
-// 初始化模型
-Meme.init(
-  {
-    id: {
-      type: DataTypes.UUID,
-      defaultValue: DataTypes.UUIDV4,
-      primaryKey: true,
-    },
-    userId: {
-      type: DataTypes.UUID,
-      allowNull: false,
-      references: {
-        model: 'users',
-        key: 'id',
-      },
-      onDelete: 'CASCADE',
-    },
-    title: {
-      type: DataTypes.STRING,
-      allowNull: false,
-      validate: {
-        len: [1, 100],
-        notEmpty: true,
-      },
-    },
-    description: {
-      type: DataTypes.TEXT,
-      allowNull: true,
-    },
-    imageUrl: {
-      type: DataTypes.STRING,
-      allowNull: false,
-      validate: {
-        isUrl: true,
-        notEmpty: true,
-      },
-    },
-    templateType: {
-      type: DataTypes.STRING,
-      allowNull: false,
-      validate: {
-        isIn: [['text', 'image', 'video', 'gif', 'custom']],
-        notEmpty: true,
-      },
-    },
-    tags: {
-      type: DataTypes.ARRAY(DataTypes.STRING),
-      allowNull: true,
-      defaultValue: [],
-      validate: {
-        isValidTags(value: string[] | null) {
-          if (!value) return // 允许null或undefined
-
-          if (value.length > 10) {
-            throw new Error('最多只能有10个标签')
-          }
-
-          value.forEach(tag => {
-            if (tag.length > 20) {
-              throw new Error('标签长度不能超过20个字符')
-            }
-          })
-        },
-      },
-    },
-    likes: {
-      type: DataTypes.INTEGER,
-      allowNull: false,
-      defaultValue: 0,
-      validate: {
-        min: 0,
-      },
-    },
-    downloads: {
-      type: DataTypes.INTEGER,
-      allowNull: false,
-      defaultValue: 0,
-      validate: {
-        min: 0,
-      },
-    },
-    isPublic: {
-      type: DataTypes.BOOLEAN,
-      allowNull: false,
-      defaultValue: true,
-    },
-    createdAt: {
-      type: DataTypes.DATE,
-      allowNull: false,
-      defaultValue: DataTypes.NOW,
-    },
-    updatedAt: {
-      type: DataTypes.DATE,
-      allowNull: false,
-      defaultValue: DataTypes.NOW,
-    },
+Meme.init({
+  id: {
+    type: DataTypes.UUID,
+    defaultValue: DataTypes.UUIDV4,
+    primaryKey: true
   },
-  {
-    sequelize,
-    modelName: 'Meme',
-    tableName: 'memes',
-    timestamps: true,
-    indexes: [
-      {
-        fields: ['userId'],
-      },
-      {
-        fields: ['templateType'],
-      },
-      {
-        fields: ['tags'],
-        using: 'gin',
-      },
-      {
-        fields: ['createdAt'],
-      },
-      {
-        fields: ['likes'],
-      },
-    ],
+  user_id: {
+    type: DataTypes.UUID,
+    allowNull: false,
+    references: {
+      model: User,
+      key: 'id'
+    }
+  },
+  original_image_url: {
+    type: DataTypes.STRING(1000),
+    allowNull: false
+  },
+  processed_image_url: {
+    type: DataTypes.STRING(1000),
+    allowNull: false
+  },
+  final_image_url: {
+    type: DataTypes.STRING(1000),
+    allowNull: false
+  },
+  text_content: {
+    type: DataTypes.TEXT,
+    allowNull: false
+  },
+  text_position: {
+    type: DataTypes.JSONB,
+    allowNull: false,
+    defaultValue: {
+      x: 50,
+      y: 50,
+      font_size: 24,
+      color: '#FFFFFF'
+    }
+  },
+  share_count: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    defaultValue: 0
   }
-)
+}, {
+  sequelize,
+  tableName: 'memes',
+  timestamps: true,
+  createdAt: 'created_at',
+  updatedAt: 'updated_at',
+  indexes: [
+    {
+      fields: ['user_id']
+    },
+    {
+      fields: ['created_at']
+    }
+  ]
+})
+
+// Associations
+User.hasMany(Meme, { foreignKey: 'user_id', as: 'memes' })
+Meme.belongsTo(User, { foreignKey: 'user_id', as: 'user' })
 
 export default Meme

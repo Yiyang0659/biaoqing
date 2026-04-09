@@ -1,109 +1,78 @@
 import { DataTypes, Model, Optional } from 'sequelize'
 import sequelize from '../config/database'
+import bcrypt from 'bcrypt'
 
-// 用户属性接口
 interface UserAttributes {
   id: string
   email: string
   username: string
-  password: string
-  avatar?: string
-  isAdmin: boolean
-  createdAt: Date
-  updatedAt: Date
+  password_hash: string
+  avatar_url?: string
+  created_at: Date
+  updated_at: Date
 }
 
-// 创建时的可选属性
-interface UserCreationAttributes extends Optional<UserAttributes, 'id' | 'avatar' | 'isAdmin' | 'createdAt' | 'updatedAt'> {}
+interface UserCreationAttributes extends Optional<UserAttributes, 'id' | 'created_at' | 'updated_at' | 'avatar_url'> {}
 
-// 用户模型类
 class User extends Model<UserAttributes, UserCreationAttributes> implements UserAttributes {
   public id!: string
   public email!: string
   public username!: string
-  public password!: string
-  public avatar?: string
-  public isAdmin!: boolean
-  public createdAt!: Date
-  public updatedAt!: Date
+  public password_hash!: string
+  public avatar_url?: string
+  public readonly created_at!: Date
+  public readonly updated_at!: Date
 
-  // 关联关系
-  public readonly memes?: any[]
+  public async comparePassword(password: string): Promise<boolean> {
+    return bcrypt.compare(password, this.password_hash)
+  }
 }
 
-// 初始化模型
-User.init(
-  {
-    id: {
-      type: DataTypes.UUID,
-      defaultValue: DataTypes.UUIDV4,
-      primaryKey: true,
-    },
-    email: {
-      type: DataTypes.STRING,
-      allowNull: false,
-      unique: true,
-      validate: {
-        isEmail: true,
-        notEmpty: true,
-      },
-    },
-    username: {
-      type: DataTypes.STRING,
-      allowNull: false,
-      unique: true,
-      validate: {
-        len: [3, 30],
-        notEmpty: true,
-      },
-    },
-    password: {
-      type: DataTypes.STRING,
-      allowNull: false,
-      validate: {
-        notEmpty: true,
-        len: [6, 100],
-      },
-    },
-    avatar: {
-      type: DataTypes.STRING,
-      allowNull: true,
-      validate: {
-        isUrl: true,
-      },
-    },
-    isAdmin: {
-      type: DataTypes.BOOLEAN,
-      defaultValue: false,
-      allowNull: false,
-    },
-    createdAt: {
-      type: DataTypes.DATE,
-      allowNull: false,
-      defaultValue: DataTypes.NOW,
-    },
-    updatedAt: {
-      type: DataTypes.DATE,
-      allowNull: false,
-      defaultValue: DataTypes.NOW,
-    },
+User.init({
+  id: {
+    type: DataTypes.UUID,
+    defaultValue: DataTypes.UUIDV4,
+    primaryKey: true
   },
-  {
-    sequelize,
-    modelName: 'User',
-    tableName: 'users',
-    timestamps: true,
-    indexes: [
-      {
-        unique: true,
-        fields: ['email'],
-      },
-      {
-        unique: true,
-        fields: ['username'],
-      },
-    ],
+  email: {
+    type: DataTypes.STRING(255),
+    allowNull: false,
+    unique: true,
+    validate: {
+      isEmail: true
+    }
+  },
+  username: {
+    type: DataTypes.STRING(100),
+    allowNull: false,
+    unique: true
+  },
+  password_hash: {
+    type: DataTypes.STRING(255),
+    allowNull: false
+  },
+  avatar_url: {
+    type: DataTypes.STRING(500),
+    allowNull: true
   }
-)
+}, {
+  sequelize,
+  tableName: 'users',
+  timestamps: true,
+  createdAt: 'created_at',
+  updatedAt: 'updated_at',
+  hooks: {
+    beforeCreate: async (user: User) => {
+      if (user.password_hash) {
+        user.password_hash = await bcrypt.hash(user.password_hash, 10)
+      }
+    },
+    beforeUpdate: async (user: User) => {
+      if (user.changed('password_hash')) {
+        user.password_hash = await bcrypt.hash(user.password_hash, 10)
+      }
+    }
+  }
+})
 
 export default User
