@@ -6,6 +6,7 @@ import compression from 'compression'
 import config from './config/config'
 import errorMiddleware from './middleware/error.middleware'
 import authRoutes from './routes/auth.routes'
+import imageRoutes from './routes/image.routes'
 
 const app = express()
 
@@ -26,6 +27,7 @@ app.get('/api/health', (_req, res) => {
 
 // API Routes
 app.use('/api/auth', authRoutes)
+app.use('/api/images', imageRoutes)
 
 // Error handling middleware
 app.use(errorMiddleware)
