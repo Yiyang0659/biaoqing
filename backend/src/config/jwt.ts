@@ -8,9 +8,9 @@ export interface JwtPayload {
 }
 
 export const generateToken = (payload: JwtPayload): string => {
-  return jwt.sign(payload, config.jwtSecret, {
+  return jwt.sign(payload, config.jwtSecret as jwt.Secret, {
     expiresIn: config.jwtExpiresIn
-  })
+  } as jwt.SignOptions)
 }
 
 export const verifyToken = (token: string): JwtPayload => {

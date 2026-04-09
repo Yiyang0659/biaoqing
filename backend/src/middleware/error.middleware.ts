@@ -4,9 +4,9 @@ import config from '../config/config'
 // Error handling middleware
 const errorMiddleware = (
   err: Error,
-  req: Request,
+  _req: Request,
   res: Response,
-  next: NextFunction
+  _next: NextFunction
 ) => {
   console.error('Error:', err.message)
   console.error('Stack:', err.stack)

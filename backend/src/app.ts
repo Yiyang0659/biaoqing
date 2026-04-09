@@ -4,8 +4,8 @@ import cors from 'cors'
 import helmet from 'helmet'
 import compression from 'compression'
 import config from './config/config'
-import { connectDB } from './config/database'
 import errorMiddleware from './middleware/error.middleware'
+import authRoutes from './routes/auth.routes'
 
 const app = express()
 
@@ -20,9 +20,12 @@ app.use(express.json({ limit: '10mb' }))
 app.use(express.urlencoded({ extended: true, limit: '10mb' }))
 
 // Health check endpoint
-app.get('/api/health', (req, res) => {
+app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() })
 })
+
+// API Routes
+app.use('/api/auth', authRoutes)
 
 // Error handling middleware
 app.use(errorMiddleware)

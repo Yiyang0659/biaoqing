@@ -53,6 +53,11 @@ ApiLog.init({
   duration_ms: {
     type: DataTypes.INTEGER,
     allowNull: false
+  },
+  created_at: {
+    type: DataTypes.DATE,
+    allowNull: false,
+    defaultValue: DataTypes.NOW
   }
 }, {
   sequelize,
