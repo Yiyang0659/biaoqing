@@ -1,8 +1,6 @@
 // backend/src/config/jwt.ts
 import jwt from 'jsonwebtoken'
-import dotenv from 'dotenv'
-
-dotenv.config()
+import config from './config'
 
 export interface JwtPayload {
   userId: string
@@ -10,11 +8,21 @@ export interface JwtPayload {
 }
 
 export const generateToken = (payload: JwtPayload): string => {
-  return jwt.sign(payload, process.env.JWT_SECRET!, {
-    expiresIn: process.env.JWT_EXPIRES_IN || '7d'
+  return jwt.sign(payload, config.jwtSecret, {
+    expiresIn: config.jwtExpiresIn
   })
 }
 
 export const verifyToken = (token: string): JwtPayload => {
-  return jwt.verify(token, process.env.JWT_SECRET!) as JwtPayload
+  try {
+    return jwt.verify(token, config.jwtSecret) as JwtPayload
+  } catch (error) {
+    if (error instanceof jwt.JsonWebTokenError) {
+      throw new Error('Invalid token')
+    } else if (error instanceof jwt.TokenExpiredError) {
+      throw new Error('Token expired')
+    } else {
+      throw new Error('Token verification failed')
+    }
+  }
 }

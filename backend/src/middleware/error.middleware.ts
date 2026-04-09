@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express'
+import config from '../config/config'
 
-// 错误处理中间件
+// Error handling middleware
 const errorMiddleware = (
   err: Error,
   req: Request,
@@ -10,14 +11,15 @@ const errorMiddleware = (
   console.error('Error:', err.message)
   console.error('Stack:', err.stack)
 
-  const statusCode = res.statusCode !== 200 ? res.statusCode : 500
+  // Determine status code: check if error has status property, otherwise default to 500
+  const statusCode = (err as any).statusCode || (err as any).status || 500
 
   res.status(statusCode).json({
     success: false,
-    error: process.env.NODE_ENV === 'production'
+    error: config.nodeEnv === 'production'
       ? 'Internal server error'
       : err.message,
-    stack: process.env.NODE_ENV === 'development' ? err.stack : undefined
+    stack: config.nodeEnv === 'development' ? err.stack : undefined
   })
 }
 
